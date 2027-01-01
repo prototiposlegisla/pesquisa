@@ -837,6 +837,10 @@ def content_hash(data):
 - Nova layer `projetos-2026.json` é criada (2026)
 - Layers fixas permanecem iguais
 
+**Ano novo ainda sem registros (primeiros dias de janeiro):**
+- Projetos: a resposta vazia do SPLegis é aceita para o ano corrente, e `projetos-atual.json` é gravado com `data: []`. Assim que a camada gravada tiver algum projeto do ano, resposta vazia volta a ser tratada como falha e não apaga a camada.
+- Normas: `normas-atual.json` é gravado com `data: []`, porque o site o carrega pelo nome fixo. Sem isso, as normas do ano anterior apareceriam nele e na camada da década.
+
 ---
 
 ## 7. Automação via GitHub Actions

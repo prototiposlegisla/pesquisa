@@ -623,6 +623,11 @@ def main():
             key = name.replace(".json", "")
             if key in version_info["camadas"]:
                 del version_info["camadas"][key]
+            # O site carrega normas-atual.json pelo nome fixo, sem consultar o
+            # version. Na virada do ano é preciso esvaziá-lo, senão as normas do
+            # ano anterior aparecem nele e também na camada da década.
+            if name == "normas-atual.json" and (load_json(name) or {}).get("data"):
+                save_json(name, {"columns": COLUMNS, "data": []})
             continue
 
         changed, count, new_hash = process_layer(name, isis_records, existing_hashes)

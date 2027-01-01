@@ -266,9 +266,9 @@ def _fetch_all(filtros: Dict[str, Any], descricao: str, permite_vazio: bool = Fa
     print(f"  ✅ {len(projetos)} projetos (Total: {filtered})")
     return projetos
 
-def fetch_projects(ano_inicio: int, ano_fim: int) -> List[Dict]:
+def fetch_projects(ano_inicio: int, ano_fim: int, permite_vazio: bool = False) -> List[Dict]:
     """Busca todos os projetos apresentados entre os anos dados."""
-    return _fetch_all({"anoInicio": ano_inicio, "anoFim": ano_fim}, f"{ano_inicio}-{ano_fim}")
+    return _fetch_all({"anoInicio": ano_inicio, "anoFim": ano_fim}, f"{ano_inicio}-{ano_fim}", permite_vazio)
 
 def fetch_projects_por_protocolo(data_inicio: datetime, data_fim: datetime) -> List[Dict]:
     """Busca os projetos protocolados entre as datas dadas (inclusive). Pode ser vazio."""
@@ -364,6 +364,19 @@ def transform_project(proj: Dict) -> List[str]:
 
 # --- PROCESSAMENTO ---
 
+def _ano_pode_estar_vazio(ano_inicio: int, ano_fim: int, filename: str) -> bool:
+    """
+    Nos primeiros dias de janeiro o ano corrente ainda não tem projetos, e a
+    resposta vazia é legítima. Deixa de ser aceita assim que a base gravada tiver
+    algum projeto do ano: daí em diante, vazio é falha do servidor e não pode
+    apagar a camada.
+    """
+    ano_corrente = datetime.now(SP_TZ).year
+    if not (ano_inicio == ano_fim == ano_corrente):
+        return False
+    gravada = load_json(filename) or {}
+    return not any(row[2] == str(ano_corrente) for row in gravada.get("data", []))
+
 def process_layer(ano_inicio: int, ano_fim: int, output_filename: str,
                   existing_hashes: Dict[str, str]) -> Tuple[bool, int, Optional[str]]:
     """
@@ -373,7 +386,10 @@ def process_layer(ano_inicio: int, ano_fim: int, output_filename: str,
     print(f"\n  📦 {output_filename} ({ano_inicio}-{ano_fim})")
 
     try:
-        raw_projects = fetch_projects(ano_inicio, ano_fim)
+        raw_projects = fetch_projects(
+            ano_inicio, ano_fim,
+            permite_vazio=_ano_pode_estar_vazio(ano_inicio, ano_fim, output_filename),
+        )
         raw_projects.sort(key=lambda x: x.get("codigo", 0), reverse=True)
 
         processed_data = []
